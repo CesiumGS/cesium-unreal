@@ -3225,7 +3225,12 @@ void addInstanceFeatureIds(
 }
 
 inline FName createNewMaterialName() {
-  return (*(TEXT("CesiumMaterial") + FString::FromInt(nextMaterialId++)));
+  // Keep the id in the FName's number rather than its string: FName strings
+  // are never freed, so a new string per material ("CesiumMaterial1234")
+  // would grow the name table with every tile load.
+  return FName(
+      TEXT("CesiumMaterial"),
+      NAME_EXTERNAL_TO_INTERNAL(static_cast<int32>(nextMaterialId++)));
 }
 
 /**
@@ -3624,7 +3629,16 @@ UStaticMesh* createStaticMesh(
     TUniquePtr<FStaticMeshRenderData>&& pRenderData) {
   TRACE_CPUPROFILER_EVENT_SCOPE(Cesium::SetupMesh)
 
-  auto* pStaticMesh = NewObject<UStaticMesh>(pMeshComponent, componentName);
+#if DEBUG_GLTF_ASSET_NAMES
+  const FName meshName = componentName;
+#else
+  // A fixed name: each mesh has its own component as outer, so it is still
+  // unique. Unreal derives debug names for the mesh's GPU buffers from it
+  // ("<name>_VB" etc.) and stores them as FNames, which are never freed, so
+  // an auto-numbered name would add new strings with every tile load.
+  const FName meshName(TEXT("CesiumStaticMesh"));
+#endif
+  auto* pStaticMesh = NewObject<UStaticMesh>(pMeshComponent, meshName);
   // Unreal will crash trying to generate ray tracing information for a
   // static mesh without triangles (and it doesn't make sense anyways!)
   switch (primitiveMode) {
