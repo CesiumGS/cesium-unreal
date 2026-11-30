@@ -2,6 +2,12 @@
 
 ### ? - ?
 
+##### Fixes :wrench:
+
+- Fixed a steady growth of Unreal's FName table as tiles load, which crashed long-running applications with "FName overflow". Material instances no longer get a new name string each, and tile meshes have a fixed name so that Unreal's debug names for their GPU buffers repeat.
+
+### v2.32.0 - 2026-12-01
+
 ##### Additions :tada:
 
 - Added basic support for loading 3D Tiles 2.0 tilesets (i.e., glTF 2.1 models) via URL in `ACesium3DTileset`.
@@ -9,7 +15,9 @@
 ##### Fixes :wrench:
 
 - Fixed a potential crash in capture movie mode that could happen if the tileset was somehow destroyed during the movie.
-- Fixed a steady growth of Unreal's FName table as tiles load, which crashed long-running applications with "FName overflow". Material instances no longer get a new name string each, and tile meshes have a fixed name so that Unreal's debug names for their GPU buffers repeat.
+- Fixed Gaussian splat rendering of SPZ-decoded `KHR_gaussian_splatting` data that uses component types other than `FLOAT`, such as normalized `UNSIGNED_BYTE` scales and colors.
+
+In addition to the above, this release updates [cesium-native](https://github.com/CesiumGS/cesium-native) from v0.66.0 to v0.67.0. See the [changelog](https://github.com/CesiumGS/cesium-native/blob/main/CHANGES.md) for a complete list of changes in cesium-native.
 
 ### v2.31.0 - 2026-11-02
 
