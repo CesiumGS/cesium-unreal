@@ -1,6 +1,6 @@
 # Change Log {#changes}
 
-### ? - ?
+### v2.32.0 - 2026-12-01
 
 ##### Additions :tada:
 
@@ -9,6 +9,9 @@
 ##### Fixes :wrench:
 
 - Fixed a potential crash in capture movie mode that could happen if the tileset was somehow destroyed during the movie.
+- Fixed Gaussian splat rendering of SPZ-decoded `KHR_gaussian_splatting` data that uses component types other than `FLOAT`, such as normalized `UNSIGNED_BYTE` scales and colors.
+
+In addition to the above, this release updates [cesium-native](https://github.com/CesiumGS/cesium-native) from v0.66.0 to v0.67.0. See the [changelog](https://github.com/CesiumGS/cesium-native/blob/main/CHANGES.md) for a complete list of changes in cesium-native.
 
 ### v2.31.0 - 2026-11-02
 
