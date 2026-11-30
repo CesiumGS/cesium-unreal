@@ -1,5 +1,11 @@
 # Change Log {#changes}
 
+### ? - ?
+
+##### Fixes :wrench:
+
+- Fixed a steady growth of Unreal's FName table as tiles load, which crashed long-running applications with "FName overflow". Material instances no longer get a new name string each, and tile meshes have a fixed name so that Unreal's debug names for their GPU buffers repeat.
+
 ### v2.32.0 - 2026-12-01
 
 ##### Additions :tada:
