@@ -1,5 +1,12 @@
 # Change Log {#changes}
 
+### ? - ?
+
+##### Fixes :wrench:
+
+- Fixed a crash that could occur during Blueprint feature styling due to a heap buffer over-read.
+- Fixed a null pointer dereference when applying Blueprint feature styling if no property table was found for the target feature ID set.
+
 ### v2.32.0 - 2026-12-01
 
 ##### Additions :tada:
