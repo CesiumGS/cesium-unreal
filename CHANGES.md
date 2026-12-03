@@ -1,5 +1,11 @@
 # Change Log {#changes}
 
+### ? - ?
+
+##### Fixes :wrench:
+
+- Fixed visual flickering that would appear on attenuated point clouds when `UCesiumOriginShiftComponent::Mode` was set to `ECesiumOriginShiftMode::ChangeCesiumGeoreference`.
+
 ### v2.32.0 - 2026-12-01
 
 ##### Additions :tada:

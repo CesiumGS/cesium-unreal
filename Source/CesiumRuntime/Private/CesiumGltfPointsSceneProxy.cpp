@@ -119,7 +119,7 @@ FCesiumGltfPointsSceneProxy::GetViewRelevance(const FSceneView* View) const {
       GetLightingChannelMask() != GetDefaultLightingChannelMask();
   Result.bShadowRelevance = IsShadowCast(View);
   Result.bVelocityRelevance =
-      IsMovable() & Result.bOpaque & Result.bRenderInMainPass;
+      DrawsVelocity() & Result.bOpaque & Result.bRenderInMainPass;
 
   this->_materialRelevance.SetPrimitiveViewRelevance(Result);
 
