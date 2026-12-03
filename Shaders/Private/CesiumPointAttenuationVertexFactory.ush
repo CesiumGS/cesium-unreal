@@ -62,8 +62,6 @@ struct FVertexFactoryIntermediates
   	float2 CornerOffset;
 
   	float3 Position;
-  	float4 WorldPosition;
-
   	half3x3 TangentToLocal;
   	half3x3 TangentToWorld;
   	half TangentToWorldSign;
@@ -96,15 +94,15 @@ uint GetPrimitiveId(FVertexFactoryInterpolantsVSToPS Interpolants)
 }
 
 /** Helper function for position-only passes that don't require point index for other intermediates.*/
-float4 GetWorldPosition(uint VertexId)
+float4 GetPointPosition(uint VertexId)
 {
   	uint PointIndex = VertexId / 4;
-  	float3 Position = float3(0, 0, 0);
+  	float4 Position = float4(0, 0, 0, 1);
   	Position.x = PositionBuffer[PointIndex * 3 + 0];
   	Position.y = PositionBuffer[PointIndex * 3 + 1];
   	Position.z = PositionBuffer[PointIndex * 3 + 2];
 
-  	return TransformLocalToTranslatedWorld(Position);
+  	return Position;
 }
 
 /** Helper function for position and normal-only passes that don't require point index for other intermediates.*/
@@ -146,14 +144,9 @@ half3x3 CalculateTangentToWorldNoScale(half3x3 TangentToLocal)
   	return mul(TangentToLocal, LocalToWorld);
 }
 
-FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput Input)
+float2 GetCornerOffset(uint CornerIndex)
 {
-  	FVertexFactoryIntermediates Intermediates = (FVertexFactoryIntermediates)0;
-  	Intermediates.SceneData = VF_GPUSCENE_GET_INTERMEDIATES(Input);
-
-  	uint PointIndex = Input.VertexId / 4;
-  	uint CornerIndex = Input.VertexId - (PointIndex * 4);
-   	// These offsets generate the quad like so:
+    // These offsets generate the quad like so:
    	// 1 --- 2
   	// |  /  |
   	// 0 --- 3
@@ -164,22 +157,56 @@ FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput In
 
   	// Results in -0.5 for 0, 1 and 0.5 for 2, 3
   	float OffsetX = CornerIndex / 2 - 0.5;
-  	float OffsetY = -0.5f;
-  	if (CornerIndex == 1 || CornerIndex == 2) {
-   	  	OffsetY = 0.5;
-  	}
+  	float OffsetY = (CornerIndex == 1 || CornerIndex == 2) ? 0.5f : -0.5f;
+  	return float2(OffsetX, OffsetY);
+}
+
+float4 AttenuatePosition(float4 InWorldPosition, float2 CornerOffset)
+{
+  	float4 PositionView = mul(InWorldPosition, ResolvedView.TranslatedWorldToView);
+  	float4 PositionClip = mul(InWorldPosition, ResolvedView.TranslatedWorldToClip);
+
+  	float2 PixelOffset = CornerOffset;
+  	float Diameter = AttenuationParameters.w;
+  	if (Diameter >= 1.0f) {
+   	  	PixelOffset *= Diameter;
+  	} else {
+   	  	float MaximumPointSize = AttenuationParameters.x;
+   	  	float GeometricError = AttenuationParameters.y;
+   	  	float DepthMultiplier = AttenuationParameters.z;
+   	  	float Depth = PositionView.z * 0.01; // Get depth in meters
+   	  	float PointSize = min((GeometricError / Depth) * DepthMultiplier, MaximumPointSize);
+   	  	PixelOffset *= PointSize;
+    }
+
+  	float2 ScreenOffset = PixelOffset * ResolvedView.ViewSizeAndInvSize.zw;
+  	float2 ClipOffset = ScreenOffset * PositionClip.w;
+  	float4 ViewOffset = mul(float4(ClipOffset, PositionClip.z, 1), ResolvedView.ClipToView);
+  	ViewOffset /= ViewOffset.w;
+
+  	// Adjust x-component for the left-handed coordinate system.
+  	float3 AttenuatedPosition = InWorldPosition.xyz + (-ViewOffset.x * ResolvedView.ViewRight + ViewOffset.y * ResolvedView.ViewUp);
+  	return float4(AttenuatedPosition, 1);
+}
+
+FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput Input)
+{
+  	FVertexFactoryIntermediates Intermediates = (FVertexFactoryIntermediates)0;
+  	Intermediates.SceneData = VF_GPUSCENE_GET_INTERMEDIATES(Input);
+
+  	uint PointIndex = Input.VertexId / 4;
+  	uint CornerIndex = Input.VertexId - (PointIndex * 4);
 
   	Intermediates.PointIndex = PointIndex;
-  	Intermediates.CornerOffset = float2(OffsetX, OffsetY);
+  	Intermediates.CornerOffset = GetCornerOffset(CornerIndex);
 
   	Intermediates.Position.x = PositionBuffer[PointIndex * 3 + 0];
   	Intermediates.Position.y = PositionBuffer[PointIndex * 3 + 1];
   	Intermediates.Position.z = PositionBuffer[PointIndex * 3 + 2];
-  	Intermediates.WorldPosition = TransformLocalToTranslatedWorld(Intermediates.Position);
 
   	Intermediates.TangentToLocal = CalculateTangentToLocal(Intermediates.PointIndex);
   	Intermediates.TangentToWorld = CalculateTangentToWorldNoScale(Intermediates.TangentToLocal);
-  	Intermediates.TangentToWorldSign =  Intermediates.SceneData.InstanceData.DeterminantSign;
+  	Intermediates.TangentToWorldSign = Intermediates.SceneData.InstanceData.DeterminantSign;
 
   	bool bHasColors = bHasPointColors;
   	float4 Color = bHasColors ? ColorBuffer[PointIndex] : float4(1, 1, 1, 1);
@@ -248,24 +275,27 @@ half3x3 VertexFactoryGetTangentToLocal(FVertexFactoryInput Input, FVertexFactory
 
 float4 VertexFactoryGetWorldPosition(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
 {
-  	return Intermediates.WorldPosition;
+  	float4 WorldPosition = TransformLocalToTranslatedWorld(Intermediates.Position, Intermediates.SceneData.Primitive.LocalToWorld);
+    return AttenuatePosition(WorldPosition, Intermediates.CornerOffset);
 }
 
 float4 VertexFactoryGetWorldPosition(FPositionOnlyVertexFactoryInput Input)
 {
-  	return GetWorldPosition(Input.VertexId);
+  	float4 Position = GetPointPosition(Input.VertexId);
+  	return TransformLocalToTranslatedWorld(Position);
 }
 
 float4 VertexFactoryGetWorldPosition(FPositionAndNormalOnlyVertexFactoryInput Input)
 {
-  	return GetWorldPosition(Input.VertexId);
+  	float4 Position = GetPointPosition(Input.VertexId);
+  	return TransformLocalToTranslatedWorld(Position);
 }
 
 // local position relative to instance
 float3 VertexFactoryGetInstanceSpacePosition(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
 {
-	// No support for instancing, so instance == primitive
-  return Intermediates.Position;
+  	// No support for instancing, so instance == primitive
+  	return Intermediates.Position;
 }
 
 float3 VertexFactoryGetWorldNormal(FPositionAndNormalOnlyVertexFactoryInput Input)
@@ -296,30 +326,7 @@ float4 VertexFactoryGetRasterizedWorldPosition(
   	FVertexFactoryIntermediates Intermediates,
   	float4 InWorldPosition)
 {
-  	float4 PositionView = mul(InWorldPosition, ResolvedView.TranslatedWorldToView);
-  	float4 PositionClip = mul(InWorldPosition, ResolvedView.TranslatedWorldToClip);
-
-  	float2 PixelOffset = Intermediates.CornerOffset;
-  	float Diameter = AttenuationParameters.w;
-  	if (Diameter >= 1.0f) {
-   	  	PixelOffset *= Diameter;
-  	} else {
-   	  	float MaximumPointSize = AttenuationParameters.x;
-   	  	float GeometricError = AttenuationParameters.y;
-   	  	float DepthMultiplier = AttenuationParameters.z;
-   	  	float Depth = PositionView.z / 100; // Get depth in meters
-   	  	float PointSize = min((GeometricError / Depth) * DepthMultiplier, MaximumPointSize);
-   	  	PixelOffset *= PointSize;
-    }
-
-  	float2 ScreenOffset = PixelOffset * ResolvedView.ViewSizeAndInvSize.zw;
-  	float2 ClipOffset = ScreenOffset * PositionClip.w;
-  	float4 ViewOffset = mul(float4(ClipOffset, PositionClip.z, 1), ResolvedView.ClipToView);
-  	ViewOffset /= ViewOffset.w;
-
-  	// Adjust x-component for the left-handed coordinate system.
-  	float3 AttenuatedPosition = InWorldPosition.xyz + (-ViewOffset.x * ResolvedView.ViewRight + ViewOffset.y * ResolvedView.ViewUp);
-  	return float4(AttenuatedPosition, 1);
+  	return InWorldPosition;
 }
 
 float3 VertexFactoryGetPositionForVertexLighting(
@@ -339,6 +346,9 @@ FMaterialVertexParameters GetMaterialVertexParameters(
   	bool bIsPreviousFrame = false)
 {
     FMaterialVertexParameters Result = MakeInitializedMaterialVertexParameters();
+  	Result.SceneData = Intermediates.SceneData;
+  
+  	Result.WorldPosition = WorldPosition;
     if (bIsPreviousFrame)
     {
       Result.PositionInstanceSpace = VertexFactoryGetPreviousInstanceSpacePosition(Input, Intermediates);
@@ -349,8 +359,6 @@ FMaterialVertexParameters GetMaterialVertexParameters(
     }
     Result.PositionPrimitiveSpace = Result.PositionInstanceSpace; // No support for instancing, so instance == primitive
 
-  	Result.SceneData = Intermediates.SceneData;
-  	Result.WorldPosition = WorldPosition;
   	Result.TangentToWorld = Intermediates.TangentToWorld;
   	Result.PreSkinnedNormal = TangentToLocal[2];
   	Result.PreSkinnedPosition = WorldPosition;
@@ -409,65 +417,56 @@ float4 VertexFactoryGetInstanceHitProxyId(FVertexFactoryInput Input, FVertexFact
 float4 VertexFactoryGetTranslatedPrimitiveVolumeBounds(FVertexFactoryInterpolantsVSToPS Interpolants)
 {
   	FPrimitiveSceneData PrimitiveData = GetPrimitiveDataFromUniformBuffer();
-  	return float4(LWCToFloat(LWCAdd(PrimitiveData.ObjectWorldPosition, ResolvedView.PreViewTranslation)), PrimitiveData.ObjectRadius);
+  	return float4(DFFastToTranslatedWorld(PrimitiveData.ObjectWorldPosition, ResolvedView.PreViewTranslation), PrimitiveData.ObjectRadius);
 }
-
 
 #if NEEDS_VERTEX_FACTORY_INTERPOLATION
-struct FVertexFactoryRayTracingInterpolants
-{
-  	FVertexFactoryInterpolantsVSToPS InterpolantsVSToPS;
-};
+	struct FVertexFactoryRayTracingInterpolants
+	{
+		FVertexFactoryInterpolantsVSToPS InterpolantsVSToPS;
+	};
 
-float2 VertexFactoryGetRayTracingTextureCoordinate(FVertexFactoryRayTracingInterpolants Interpolants)
-{
+	float2 VertexFactoryGetRayTracingTextureCoordinate( FVertexFactoryRayTracingInterpolants Interpolants )
+	{
 #if NUM_MATERIAL_TEXCOORDS
-  	return Interpolants.InterpolantsVSToPS.TexCoords[0].xy;
-#else
-  	return float2(0,0);
-#endif
-}
+		return Interpolants.InterpolantsVSToPS.TexCoords.xy;
+#else // #if NUM_MATERIAL_TEXCOORDS
+		return float2(0,0);
+#endif // #if NUM_MATERIAL_TEXCOORDS
+	}
 
-FVertexFactoryInterpolantsVSToPS VertexFactoryAssignInterpolants(FVertexFactoryRayTracingInterpolants Input)
-{
-  	return Input.InterpolantsVSToPS;
-}
+	FVertexFactoryInterpolantsVSToPS VertexFactoryAssignInterpolants(FVertexFactoryRayTracingInterpolants Input)
+	{
+		return Input.InterpolantsVSToPS;
+	}
 
-FVertexFactoryRayTracingInterpolants VertexFactoryGetRayTracingInterpolants(
-  	FVertexFactoryInput Input,
-  	FVertexFactoryIntermediates Intermediates,
-  	FMaterialVertexParameters VertexParameters)
-{
-  	FVertexFactoryRayTracingInterpolants Interpolants;
-  	Interpolants.InterpolantsVSToPS = VertexFactoryGetInterpolantsVSToPS(Input, Intermediates, VertexParameters);
-  	return Interpolants;
-}
+	FVertexFactoryRayTracingInterpolants VertexFactoryGetRayTracingInterpolants(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates, FMaterialVertexParameters VertexParameters)
+	{
+		FVertexFactoryRayTracingInterpolants Interpolants;
+		Interpolants.InterpolantsVSToPS = VertexFactoryGetInterpolantsVSToPS(Input, Intermediates, VertexParameters);
+		return Interpolants;
+	}
 
-FVertexFactoryRayTracingInterpolants VertexFactoryInterpolate(
-  	FVertexFactoryRayTracingInterpolants a,
-  	float aInterp,
-  	FVertexFactoryRayTracingInterpolants b,
-  	float bInterp)
-{
-  	FVertexFactoryRayTracingInterpolants O;
-
-  	INTERPOLATE_MEMBER(InterpolantsVSToPS.TangentToWorld0.xyz);
-  	INTERPOLATE_MEMBER(InterpolantsVSToPS.TangentToWorld2);
+	FVertexFactoryRayTracingInterpolants VertexFactoryInterpolate(FVertexFactoryRayTracingInterpolants a, float aInterp, FVertexFactoryRayTracingInterpolants b, float bInterp)
+	{
+		FVertexFactoryRayTracingInterpolants O;
+	
+		// Do we really need to interpolate TangentToWorld2 here? It should be replaced by the
+		// interpolated normal from 'whatever' interpolation scheme we're using
+	
+		INTERPOLATE_MEMBER(InterpolantsVSToPS.TangentToWorld0.xyz);
+		INTERPOLATE_MEMBER(InterpolantsVSToPS.TangentToWorld2);
 
 #if INTERPOLATE_VERTEX_COLOR
-  	INTERPOLATE_MEMBER(InterpolantsVSToPS.Color);
+		INTERPOLATE_MEMBER(InterpolantsVSToPS.Color);
 #endif
 
 #if NUM_TEX_COORD_INTERPOLATORS
-  	UNROLL
-  	for(int tc = 0; tc < (NUM_TEX_COORD_INTERPOLATORS+1)/2; ++tc)
-  	{
-  	  	INTERPOLATE_MEMBER(InterpolantsVSToPS.TexCoords[tc]);
-  	}
+		INTERPOLATE_MEMBER(InterpolantsVSToPS.TexCoords);
 #endif
 
-  	return O;
-}
+		return O;
+	}
 #endif // #if NEEDS_VERTEX_FACTORY_INTERPOLATION
 
 uint VertexFactoryGetPrimitiveId(FVertexFactoryInterpolantsVSToPS Interpolants)
