@@ -18,21 +18,15 @@ uint bHasPointColors;
 // X = Maximum Point Size, Y = Geometric Error, Z = Depth Multiplier, W = Diameter from BENTLEY_materials_point_style if present
 float4 AttenuationParameters;
 
-#if INSTANCED_STEREO
-uint InstancedEyeIndex;
-#endif
-
 /*
- * Per-vertex input. Only a position buffer is bound.
+ * Per-vertex input. Only the vertex ID is bound; other attributes are retrieved
+ * through manual vertex fetch from the buffers above.
  */
 struct FVertexFactoryInput
 {
   	uint    VertexId    : SV_VertexID;
-#if USE_INSTANCING
-  	uint    InstanceId  : SV_InstanceID;
-#else
-	VF_INSTANCED_STEREO_DECLARE_INPUT_BLOCK()
-#endif
+  	VF_INSTANCED_STEREO_DECLARE_INPUT_BLOCK()
+  	VF_MOBILE_MULTI_VIEW_DECLARE_INPUT_BLOCK()
 };
 
 /**
@@ -42,11 +36,8 @@ struct FPositionOnlyVertexFactoryInput
 {
   	float4  Position	: ATTRIBUTE0;
   	uint    VertexId	: SV_VertexID;
-#if USE_INSTANCING
-  	uint    InstanceId  : SV_InstanceID;
-#else
-	VF_INSTANCED_STEREO_DECLARE_INPUT_BLOCK()
-#endif
+  	VF_INSTANCED_STEREO_DECLARE_INPUT_BLOCK()
+  	VF_MOBILE_MULTI_VIEW_DECLARE_INPUT_BLOCK()
 };
 
 /**
@@ -57,16 +48,16 @@ struct FPositionAndNormalOnlyVertexFactoryInput
   	float4  Position	: ATTRIBUTE0;
   	float4	Normal		: ATTRIBUTE2;
   	uint    VertexId	: SV_VertexID;
-#if USE_INSTANCING
-  	uint    InstanceId  : SV_InstanceID;
-#else
-	VF_INSTANCED_STEREO_DECLARE_INPUT_BLOCK()
-#endif
+  	VF_INSTANCED_STEREO_DECLARE_INPUT_BLOCK()
+  	VF_MOBILE_MULTI_VIEW_DECLARE_INPUT_BLOCK()
 };
 
 /** Cached intermediates that would otherwise have to be computed multiple times. */
 struct FVertexFactoryIntermediates
 {
+  	/** Cached primitive and instance data */
+  	FSceneDataIntermediates SceneData;
+  
   	uint PointIndex;
   	float2 CornerOffset;
 
@@ -78,9 +69,6 @@ struct FVertexFactoryIntermediates
   	half TangentToWorldSign;
 
   	half4 Color;
-
-  	/** Cached primitive and instance data */
-  	FSceneDataIntermediates SceneData;
 };
 
 struct FVertexFactoryInterpolantsVSToPS
@@ -93,10 +81,19 @@ struct FVertexFactoryInterpolantsVSToPS
   	float4  TexCoords[(NUM_TEX_COORD_INTERPOLATORS+1)/2]  : TEXCOORD0;
 #endif
 
-#if INSTANCED_STEREO
-  	nointerpolation uint EyeIndex : PACKED_EYE_INDEX;
+#if VF_USE_PRIMITIVE_SCENE_DATA
+  	nointerpolation uint PrimitiveId : PRIMITIVE_ID;
 #endif
 };
+
+uint GetPrimitiveId(FVertexFactoryInterpolantsVSToPS Interpolants)
+{
+#if VF_USE_PRIMITIVE_SCENE_DATA
+	return Interpolants.PrimitiveId;
+#else
+  return 0;
+#endif
+}
 
 /** Helper function for position-only passes that don't require point index for other intermediates.*/
 float4 GetWorldPosition(uint VertexId)
@@ -110,16 +107,21 @@ float4 GetWorldPosition(uint VertexId)
   	return TransformLocalToTranslatedWorld(Position);
 }
 
+/** Helper function for position and normal-only passes that don't require point index for other intermediates.*/
+float3 GetPointNormal(uint VertexId)
+{
+  uint PointIndex = VertexId / 4;
+  return PackedTangentsBuffer[2 * PointIndex + 1].xyz;
+}
+
 /** Computes TangentToLocal based on the Manual Vertex Fetch method in LocalVertexFactory.ush */
-half3x3 CalculateTangentToLocal(uint PointIndex, out float TangentSign)
+half3x3 CalculateTangentToLocal(uint PointIndex)
 {
   	half3 TangentInputX = PackedTangentsBuffer[2 * PointIndex + 0].xyz;
   	half4 TangentInputZ = PackedTangentsBuffer[2 * PointIndex + 1].xyzw;
 
   	half3 TangentX = TangentBias(TangentInputX);
   	half4 TangentZ = TangentBias(TangentInputZ);
-
-  	TangentSign = TangentZ.w;
 
   	// Derive the binormal by getting the cross product of the normal and tangent
   	half3 TangentY = cross(TangentZ.xyz, TangentX) * TangentZ.w;
@@ -142,12 +144,6 @@ half3x3 CalculateTangentToWorldNoScale(half3x3 TangentToLocal)
   	LocalToWorld[1] *= InvScale.y;
   	LocalToWorld[2] *= InvScale.z;
   	return mul(TangentToLocal, LocalToWorld);
-}
-
-/** Helper function for position and normal-only passes that don't require point index for other intermediates.*/
-float3 GetPointNormal(uint VertexId) {
-  	uint PointIndex = VertexId / 4;
-  	return PackedTangentsBuffer[2 * PointIndex + 1].xyz;
 }
 
 FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput Input)
@@ -181,8 +177,7 @@ FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput In
   	Intermediates.Position.z = PositionBuffer[PointIndex * 3 + 2];
   	Intermediates.WorldPosition = TransformLocalToTranslatedWorld(Intermediates.Position);
 
-  	float TangentSign = 1.0;
-  	Intermediates.TangentToLocal = CalculateTangentToLocal(Intermediates.PointIndex, TangentSign);
+  	Intermediates.TangentToLocal = CalculateTangentToLocal(Intermediates.PointIndex);
   	Intermediates.TangentToWorld = CalculateTangentToWorldNoScale(Intermediates.TangentToLocal);
   	Intermediates.TangentToWorldSign =  Intermediates.SceneData.InstanceData.DeterminantSign;
 
@@ -218,7 +213,9 @@ void SetUV(inout FVertexFactoryInterpolantsVSToPS Interpolants, int UVIndex, flo
 #endif
 
 FVertexFactoryInterpolantsVSToPS VertexFactoryGetInterpolantsVSToPS(
-  	FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates, FMaterialVertexParameters VertexParameters)
+  	FVertexFactoryInput Input,
+  	FVertexFactoryIntermediates Intermediates,
+  	FMaterialVertexParameters VertexParameters)
 {
   	FVertexFactoryInterpolantsVSToPS Interpolants = (FVertexFactoryInterpolantsVSToPS)0;
   	Interpolants.TangentToWorld0 = float4(Intermediates.TangentToWorld[0], 0);
@@ -239,10 +236,6 @@ FVertexFactoryInterpolantsVSToPS VertexFactoryGetInterpolantsVSToPS(
   	{
   	SetUV(Interpolants, CoordinateIndex, CustomizedUVs[CoordinateIndex]);
   	}
-#endif
-
-#if INSTANCED_STEREO
-  	Interpolants.EyeIndex = 0;
 #endif
 
   	return Interpolants;
@@ -288,7 +281,7 @@ float3 VertexFactoryGetWorldNormal(FVertexFactoryInput Input, FVertexFactoryInte
 
 float4 VertexFactoryGetPreviousWorldPosition(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
 {
-    return DFTransformLocalToTranslatedWorld(Intermediates.Position, Intermediates.SceneData.InstanceData.PrevLocalToWorld, ResolvedView.PrevPreViewTranslation);
+    return mul(float4(Intermediates.Position, 1), DFMultiplyTranslationDemote(Intermediates.SceneData.InstanceData.PrevLocalToWorld, ResolvedView.PrevPreViewTranslation));
 }
 
 // local position relative to instance
@@ -419,16 +412,6 @@ float4 VertexFactoryGetTranslatedPrimitiveVolumeBounds(FVertexFactoryInterpolant
   	return float4(LWCToFloat(LWCAdd(PrimitiveData.ObjectWorldPosition, ResolvedView.PreViewTranslation)), PrimitiveData.ObjectRadius);
 }
 
-#if INSTANCED_STEREO
-uint VertexFactoryGetEyeIndex(uint InstanceId)
-{
-#if USE_INSTANCING
-  	return InstancedEyeIndex;
-#else
-  	return InstanceId & 1;
-#endif
-}
-#endif
 
 #if NEEDS_VERTEX_FACTORY_INTERPOLATION
 struct FVertexFactoryRayTracingInterpolants
