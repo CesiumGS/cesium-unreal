@@ -6,6 +6,19 @@
 
 - Fixed compile errors when building the plugin from source against Unreal Engine 5.9, whose compile-time format-string checks reject `%d` for 64-bit integers and enum class values in `UE_LOG` and `FString::Printf`.
 
+### v2.32.0 - 2026-12-01
+
+##### Additions :tada:
+
+- Added basic support for loading 3D Tiles 2.0 tilesets (i.e., glTF 2.1 models) via URL in `ACesium3DTileset`.
+
+##### Fixes :wrench:
+
+- Fixed a potential crash in capture movie mode that could happen if the tileset was somehow destroyed during the movie.
+- Fixed Gaussian splat rendering of SPZ-decoded `KHR_gaussian_splatting` data that uses component types other than `FLOAT`, such as normalized `UNSIGNED_BYTE` scales and colors.
+
+In addition to the above, this release updates [cesium-native](https://github.com/CesiumGS/cesium-native) from v0.66.0 to v0.67.0. See the [changelog](https://github.com/CesiumGS/cesium-native/blob/main/CHANGES.md) for a complete list of changes in cesium-native.
+
 ### v2.31.0 - 2026-11-02
 
 ##### Additions :tada:
