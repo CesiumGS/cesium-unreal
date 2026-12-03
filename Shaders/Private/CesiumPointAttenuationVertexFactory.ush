@@ -281,14 +281,16 @@ float4 VertexFactoryGetWorldPosition(FVertexFactoryInput Input, FVertexFactoryIn
 
 float4 VertexFactoryGetWorldPosition(FPositionOnlyVertexFactoryInput Input)
 {
-  	float4 Position = GetPointPosition(Input.VertexId);
-  	return TransformLocalToTranslatedWorld(Position);
+  	float4 WorldPosition = TransformLocalToTranslatedWorld(GetPointPosition(Input.VertexId));
+  	float2 CornerOffset = GetCornerOffset(Input.VertexId);
+  	return AttenuatePosition(WorldPosition, CornerOffset);
 }
 
 float4 VertexFactoryGetWorldPosition(FPositionAndNormalOnlyVertexFactoryInput Input)
 {
-  	float4 Position = GetPointPosition(Input.VertexId);
-  	return TransformLocalToTranslatedWorld(Position);
+  	float4 WorldPosition = TransformLocalToTranslatedWorld(GetPointPosition(Input.VertexId));
+  	float2 CornerOffset = GetCornerOffset(Input.VertexId);
+  	return AttenuatePosition(WorldPosition, CornerOffset);
 }
 
 // local position relative to instance
