@@ -767,7 +767,8 @@ FTextureRHIRef FCesiumCreateNewTextureResource::InitializeTextureRHI() {
   // but it expects a particular memory layout. Might be worth configuring
   // Cesium Native's mip-map generation to obey a standard memory layout.
 #if ENGINE_VERSION_5_8_OR_HIGHER
-  FTextureRHIRef rhiTexture = FRHICommandListImmediate::Get().CreateTexture(createDesc);
+  FTextureRHIRef rhiTexture =
+      FRHICommandListImmediate::Get().CreateTexture(createDesc);
 #else
   FTextureRHIRef rhiTexture = RHICreateTexture(createDesc);
 #endif
