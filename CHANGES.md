@@ -7,6 +7,7 @@
 - The setter for `UCesiumFeaturesMetadataComponent::BlueprintStyleClass` now properly refreshes the instance used by the component. Previously, nothing happened when a new class was provided.
 - Fixed a crash that could occur during Blueprint feature styling due to a heap buffer over-read.
 - Fixed a null pointer dereference when applying Blueprint feature styling if no property table was found for the target feature ID set.
+- Fixed compile errors when building the plugin from source against Unreal Engine 5.9, whose compile-time format-string checks reject `%d` for 64-bit integers and enum class values in `UE_LOG` and `FString::Printf`.
 
 ### v2.32.0 - 2026-12-01
 
