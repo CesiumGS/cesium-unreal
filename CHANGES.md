@@ -4,6 +4,7 @@
 
 ##### Fixes :wrench:
 
+- Fixed visual flickering that would appear on attenuated point clouds when `UCesiumOriginShiftComponent::Mode` was set to `ECesiumOriginShiftMode::ChangeCesiumGeoreference`.
 - The setter for `UCesiumFeaturesMetadataComponent::BlueprintStyleClass` now properly refreshes the instance used by the component. Previously, nothing happened when a new class was provided.
 - Fixed a crash that could occur during Blueprint feature styling due to a heap buffer over-read.
 - Fixed a null pointer dereference when applying Blueprint feature styling if no property table was found for the target feature ID set.
