@@ -181,11 +181,11 @@ public:
   UFUNCTION(BlueprintCallable, Category = "Cesium|Styling")
   UObject* GetStyleInstance() const { return this->_pStyleInstance; }
 
-  /** @copydoc ACesium3DTileset::BlueprintStyleClass */
+  /** @copydoc UCesiumFeaturesMetadataComponent::BlueprintStyleClass */
   UFUNCTION(BlueprintCallable, Category = "Cesium")
   TSubclassOf<UObject> GetBlueprintStyleClass() const;
 
-  /** @copydoc ACesium3DTileset::BlueprintStyleClass */
+  /** @copydoc UCesiumFeaturesMetadataComponent::BlueprintStyleClass */
   UFUNCTION(BlueprintCallable, Category = "Cesium")
   void SetBlueprintStyleClass(TSubclassOf<UObject> NewBlueprintStyleClass);
 
