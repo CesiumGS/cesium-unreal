@@ -14,7 +14,11 @@
 #include "CesiumRuntime.h"
 #include "Containers/Map.h"
 #include "EncodedMetadataConversions.h"
+#if ENGINE_VERSION_5_7_OR_HIGHER
+#include "Materials/MaterialParameters.h"
+#else
 #include "MaterialTypes.h"
+#endif
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PixelFormat.h"
 #include "TextureResource.h"
@@ -27,6 +31,7 @@ THIRD_PARTY_INCLUDES_START
 #include <CesiumUtility/Tracing.h>
 THIRD_PARTY_INCLUDES_END
 
+#include <algorithm>
 #include <optional>
 #include <unordered_map>
 
@@ -93,12 +98,21 @@ FString getNameForFeatureIDSet(
 }
 
 namespace {
+/**
+ * @brief Computes the necessary dimension for a square texture to hold the
+ * given number of elements.
+ */
+int64 getDataTextureDimension(int64 elementCount) {
+  double countAsDouble(FMath::Max(elementCount, int64(1)));
+  return int64(ceil(sqrt(countAsDouble)));
+}
+
 CesiumUtility::IntrusivePointer<CesiumImage::ImageAsset> createDataTexture(
     int64 elementCount,
     int32 bytesPerChannel,
     int32 channels,
     std::byte defaultValue = std::byte(0)) {
-  int64 textureDimension = ceil(sqrt(elementCount));
+  const int64 textureDimension = getDataTextureDimension(elementCount);
 
   CesiumUtility::IntrusivePointer<CesiumImage::ImageAsset> pImage =
       new CesiumImage::ImageAsset();
@@ -341,6 +355,10 @@ EncodedPrimitiveFeatures encodePrimitiveFeaturesAnyThreadPart(
   return result;
 }
 
+namespace {
+FCesiumPropertyTable emptyTable;
+}
+
 void encodeFeatureStylingGameThreadPart(
     EncodedFeatureIdSet& encodedFeatureIdSet,
     const FCesiumModelMetadata& modelMetadata,
@@ -358,11 +376,20 @@ void encodeFeatureStylingGameThreadPart(
           ? UCesiumPropertyTableBlueprintLibrary::GetPropertyTableCount(*pTable)
           : int64(1);
 
-  std::vector<uint8_t> colorResult(count * 4, 255);
+  // The styling textures are square (see createDataTexture) and are uploaded
+  // in full, so the CPU buffers must cover every texel, not just `count`.
+  const int64 textureDimension = getDataTextureDimension(count);
+  const int64 texelCount = textureDimension * textureDimension;
+
+  std::vector<uint8_t> colorResult(texelCount * 4, 255);
   uint8_t* pColorData = colorResult.data();
 
-  std::vector<uint8_t> showResult(count, 255);
+  std::vector<uint8_t> showResult(texelCount, 255);
   uint8_t* pShowData = showResult.data();
+
+  // Fall back on an empty property table so the styling code can still execute.
+  // This allows property-independent styling logic to still be applied.
+  const FCesiumPropertyTable& table = pTable ? *pTable : emptyTable;
 
   if (IsValid(pBlueprintStyleInstance) &&
       pBlueprintStyleInstance->GetClass()->ImplementsInterface(
@@ -374,7 +401,7 @@ void encodeFeatureStylingGameThreadPart(
       FCesium3DTilesStyle result =
           ICesium3DTilesStylingProvider::Execute_EvaluateStyle(
               pInterface.GetObject(),
-              *pTable,
+              table,
               i);
       uint8_t* pWriteColor = pColorData + (i * 4);
       pWriteColor[0] = result.Color.R;
@@ -399,6 +426,8 @@ void encodeFeatureStylingGameThreadPart(
     region.Height = pShowTexture->GetResource()->GetSizeY();
     region.SrcX = 0;
     region.SrcY = 0;
+
+    CESIUM_ASSERT(showResult.size() == size_t(region.Width) * region.Height);
 
     // Pitch = size in bytes of each row of the source image
     uint32 sourcePitch = region.Width;
@@ -430,6 +459,9 @@ void encodeFeatureStylingGameThreadPart(
     region.Height = pColorTexture->GetResource()->GetSizeY();
     region.SrcX = 0;
     region.SrcY = 0;
+
+    CESIUM_ASSERT(
+        colorResult.size() == size_t(region.Width) * region.Height * 4);
 
     // Pitch = size in bytes of each row of the source image
     uint32 sourcePitch = region.Width * 4;
