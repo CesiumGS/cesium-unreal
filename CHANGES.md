@@ -1,6 +1,10 @@
 # Change Log {#changes}
 
-### ? - ?
+### v2.33.0 - 2027-01-04
+
+##### Additions :tada:
+
+- Added support for loading 3D Tiles 2.0 tilesets (i.e., glTF 2.1 models) from Cesium ion in `ACesium3DTileset`.
 
 ##### Fixes :wrench:
 
@@ -8,6 +12,9 @@
 - Fixed a crash that could occur during Blueprint feature styling due to a heap buffer over-read.
 - Fixed a null pointer dereference when applying Blueprint feature styling if no property table was found for the target feature ID set.
 - Fixed compile errors when building the plugin from source against Unreal Engine 5.9, whose compile-time format-string checks reject `%d` for 64-bit integers and enum class values in `UE_LOG` and `FString::Printf`.
+- Fixed deprecation warnings when building the plugin from source against Unreal Engine 5.7 and 5.8.
+
+In addition to the above, this release updates [cesium-native](https://github.com/CesiumGS/cesium-native) from v0.67.0 to v0.68.0. See the [changelog](https://github.com/CesiumGS/cesium-native/blob/main/CHANGES.md) for a complete list of changes in cesium-native.
 
 ### v2.32.0 - 2026-12-01
 
