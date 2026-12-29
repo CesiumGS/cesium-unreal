@@ -20,6 +20,7 @@ This is the process we follow when releasing a new version of Cesium for Unreal 
    - Click your name in the top-right corner and choose "Switch to CesiumJS". If you don't see this option, ask someone on the ion team to add you to the CesiumJS account.
    - Click "Access Tokens".
    - Create a new token named "Cesium for Unreal Samples vX.Y.Z - Delete on MONTH DAY, YEAR", using real values for the version number and date. The date should be the date of the release two months out, using the month's name rather than its number.
+   - Set the **Expiration** to **"Custom"**, then select the date specified by the token's name.
    - Enable _only_ the `assets:read` and `geocode` scopes on the new token.
    - Set the other properties as follows (these should be the defaults):
      - `Allow URLs`: "All Urls"
@@ -82,7 +83,7 @@ To test the release, do the following:
 2. The Samples project will be configured to use the oldest supported version of Unreal Engine. To test in a different version, right-click on the `CesiumForUnrealSamples.uproject` file and select "Switch Unreal Engine Version". On Windows 11, you may need to choose "Show More Options" first.
 3. Double-click the `CesiumForUnrealSamples.uproject` file to open it in the Editor.
 4. Verify that the version number in the lower-right corner of the Cesium panel is what you expect.
-5. Open each level in Content -> CesiumSamples -> Maps and verify it works correctly.
+5. Open each level in **Content -> CesiumSamples -> Maps** and verify it works correctly.
    - Does it open without crashing?
    - Does it look correct?
    - Press Play. Does each sample work as expected? The billboard in each level should give you a good idea of what to expect.
@@ -90,16 +91,16 @@ To test the release, do the following:
 6. Using one of the sample scenes, open the foliage window and create a new foliage type using any engine static mesh. Verify that foliage painting on Cesium World Terrain works correctly.
 7. Verify that signing in to Cesium ion works correctly.
 8. Test packaging, especially in the Shipping configuration.
-   - Select the shipping configuration by clicking Platforms -> Windows -> Shipping.
-   - Package the project by clicking Platforms -> Windows -> Package Project. Create a new directory for the output.
+   - Select the shipping configuration by clicking **Platforms -> Windows -> Shipping**.
+   - Package the project by clicking **Platforms -> Windows -> Package Project**. Create a new directory for the output.
    - Verify that the packaged project runs successfully.
 
 ## Release!
 
 1. Tag the cesium-native release if you haven't already, and push the tag. See the [Cesium Native release guide](#native-release-process) for instructions.
 2. Tag the cesium-unreal release, and push the tag. Be sure you're tagging the exact commit that you tested.
-   - `git tag -a v2.22.0 -m "v2.22.0 release"`
-   - `git push origin v2.22.0`
+   - `git tag -a v2.30.0 -m "v2.30.0 release"`
+   - `git push origin v2.30.0`
 3. Publish the release on GitHub.
    - Visit https://github.com/CesiumGS/cesium-unreal/releases.
    - Find the Draft release you previously created and click its **"Edit"** button.
@@ -109,7 +110,7 @@ To test the release, do the following:
 4. Publish the reference documentation. A CI job automatically publishes the documentation to the web site at https://cesium.com/learn/cesium-unreal/ref-doc/ when it is merged into the [cesium.com](https://github.com/CesiumGS/cesium-unreal/tree/cesium.com) branch. So do the following:
    - `git checkout cesium.com`
    - `git pull --ff-only`
-   - `git merge v2.22.0 --ff-only`
+   - `git merge v2.30.0 --ff-only`
    - `git push`
    - `git checkout main`
 4. Publish the release on Epic's Fab marketplace.
@@ -143,29 +144,30 @@ Once Epic has published the new release, there are a few more steps to complete.
    - Repeat an abbreviated version of the testing you did previously against this new Epic-built version. First and foremost, verify that the version shown on the Cesium panel is correct.
 2. Publish Cesium for Unreal Samples to GitHub releases.
    - Create and push a git tag for the Sample repo. Be sure you're tagging the exact commit that you tested.
-     - `git tag -a v2.22.0 -m "v2.22.0 release"`
-     - `git push origin v2.22.0`
+     - `git tag -a v2.30.0 -m "v2.30.0 release"`
+     - `git push origin v2.30.0`
    - Wait for CI to run on the pushed tag.
    - Go to https://github.com/CesiumGS/cesium-unreal-samples/actions.
    - Click the build of the tag you just pushed.
    - Scroll down to **Artifacts** and download the artifact (there should be only one).
-   - The downloaded file's name will end with `.zip.zip`. Rename it to be just `.zip`.
    - Create a new release by visiting https://github.com/CesiumGS/cesium-unreal-samples/releases/new.
    - Select the tag you created above.
-   - Enter "Cesium for Unreal Samples v2.22.0" for the title, updating the version number as appropriate.
+   - Enter "Cesium for Unreal Samples v2.30.0" for the title, updating the version number as appropriate.
    - Copy the release notes from a previous release, and modify them as appropriate.
-   - Drag the download release ZIP file into the "Attach binaries" box and wait for it to upload.
-   - Click "Publish Release".
+   - Drag the download release ZIP file into the **"Attach binaries"** box and wait for it to upload.
+   - Click **"Publish Release"**.
 3. Publish Cesium for Unreal Samples to Fab.
    - Visit https://fab.com and sign in as `unreal@cesium.com` as before.
-   - Go to Publish -> Listings -> Cesium for Unreal Samples.
-   - Click "Unreal Engine" under the "Included Formats" section in the left sidebar.
-   - For the Samples project, there should be only one "Project Version".
-     - Update the "Version Title" and "Version Notes" for the new version.
-     - Change the "Project file link" to the URL of the release ZIP you published on the GitHub Releases page.
+   - Go to **Publish -> Listings -> Cesium for Unreal Samples**.
+   - Find the **"Included Formats"** section in the left sidebar and click **"Unreal Engine"**. 
+   - For the Samples project, there should be only one **"Project Version"**.
+     - Upload the release `.zip` that you previously downloaded from the GitHub Releases page.
+     - Ensure the **Supported Engine Versions** are correct. If support for a new engine version is added, remove the oldest one, such that only the three latest engine versions are listed.
+     - Update the **"Version Title"** for the new version.
    - Click "Submit for review".
 4. Delete the old Cesium ion token.
-   - On the https://ion.cesium.com "Access Tokens" page, find the token that says something like: "Cesium for Unreal Samples vX.Y.Z - Delete on [today's date]".
+   - On the https://ion.cesium.com **"Access Tokens"** page, find the token named something like: "Cesium for Unreal Samples vX.Y.Z - Delete on [today's date]".
    - Look at the token's recent usage. It won't be zero, but it should be significantly lower than the newer token.
    - Delete the old token.
-   - The goal is to ensure that a copy of the Cesium for Unreal Samples project downloaded at any time will continue to work for a month. That's why we delete the token from two releases ago. However, if for whatever reason we skip releasing for a month, we should _not_ delete the old token on the date indicated in the description, and instead delete it a month later.
+   - The goal is to ensure that a copy of the Cesium for Unreal Samples project downloaded at any time will continue to work for a month. That's why we delete the token from two releases ago.
+     - However, if for whatever reason we skip releasing for a month, we should _not_ delete the old token on the date indicated in the description, and instead delete it a month later. In this case, ensure that the **Expiration** date of the token is extended accordingly.
