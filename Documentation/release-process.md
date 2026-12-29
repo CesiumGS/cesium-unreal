@@ -164,10 +164,10 @@ Once Epic has published the new release, there are a few more steps to complete.
      - Upload the release `.zip` that you previously downloaded from the GitHub Releases page.
      - Ensure the **Supported Engine Versions** are correct. If support for a new engine version is added, remove the oldest one, such that only the three latest engine versions are listed.
      - Update the **"Version Title"** for the new version.
-   - Click "Submit for review".
+   - Click **"Submit for review"**.
 4. Delete the old Cesium ion token.
    - On the https://ion.cesium.com **"Access Tokens"** page, find the token named something like: "Cesium for Unreal Samples vX.Y.Z - Delete on [today's date]".
    - Look at the token's recent usage. It won't be zero, but it should be significantly lower than the newer token.
    - Delete the old token.
-   - The goal is to ensure that a copy of the Cesium for Unreal Samples project downloaded at any time will continue to work for a month. That's why we delete the token from two releases ago.
-     - However, if for whatever reason we skip releasing for a month, we should _not_ delete the old token on the date indicated in the description, and instead delete it a month later. In this case, ensure that the **Expiration** date of the token is extended accordingly.
+   - The goal is to ensure that a copy of the Cesium for Unreal Samples project downloaded at any time will continue to work for a month. However, if for whatever reason we skip a monthly release, we should _not_ delete the old token on the date in the name, and instead delete it a month later in the next release.
+     - In this case, ensure that the **Expiration** date of the token is extended and the token is renamed accordingly.
