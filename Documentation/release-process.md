@@ -29,21 +29,22 @@ This is the process we follow when releasing a new version of Cesium for Unreal 
 3. Review and commit these changes. You can push them directly to `main`.
 4. Before continuing, verify that CI passes for all platforms and Unreal Engine versions. The `Draft Release` workflow in the next section only publishes successful builds, so it will refuse to run until CI is green.
 
-## Optimistically upload the release packages to the GitHub releases page
+## Upload the release packages to the GitHub releases page
 
 Cesium for Unreal has several release packages, and they're fairly large, so it can take a while to upload them all to the GitHub Releases page. For that reason, it is helpful to start the process now, even though we haven't tested the release yet.
 
-The `Draft Release` GitHub Actions workflow does this for you. It copies the packages directly from the build artifacts to a draft release, so they never pass through your local machine.
+The `Draft Release` GitHub Actions workflow does this for you. It copies the packages directly from the build artifacts to a draft release so they don't have to pass through your local machine.
 
-1. Go to the [Draft Release workflow](https://github.com/CesiumGS/cesium-unreal/actions/workflows/draftRelease.yml) and click "Run workflow".
-2. Enter the release version, for example `2.30.0`, leave the other inputs at their defaults, and click "Run workflow".
+1. Go to the [Draft Release workflow](https://github.com/CesiumGS/cesium-unreal/actions/workflows/draftRelease.yml) and click **"Run workflow"**.
+2. Enter the release version, for example `2.30.0`.
+3. Leave the other inputs at their defaults and click **"Run workflow"**.
    - The workflow publishes the most recent _successful_ build of `main`, so it will fail if CI hasn't passed yet.
    - To publish a different build, enter its run ID in the `run_id` input.
-3. Wait for the workflow to finish. It will:
+4. Wait for the workflow to finish. It will:
    - Download the six combined packages from that build and rename them to the release version, for example `CesiumForUnreal-57-SourceOnly-v2.30.0.zip`.
    - Build the release notes from the `CHANGES.md` section for this version.
    - Create a draft release named "Cesium for Unreal v2.30.0" with all six packages attached, tagged `v2.30.0` against the exact commit that was built. The tag itself is not created until you publish the release.
-4. Visit the [releases page](https://github.com/CesiumGS/cesium-unreal/releases), expand the "Assets" section of the new draft, and confirm that all six packages are attached and that the release notes look correct.
+5. Visit the [releases page](https://github.com/CesiumGS/cesium-unreal/releases). Expand the **"Assets"** section of the new draft, and confirm that all six packages are attached and that the release notes are correct.
    - To preview the notes before running the workflow, use `npm run release-notes -- --version 2.30.0`.
 
 If the uploaded packages are later found to have problems during testing, re-run the workflow. It updates the existing draft in place, and refuses to modify the release once it has been published.
@@ -61,8 +62,8 @@ If the uploaded packages are later found to have problems during testing, re-run
     - Change the `VersionName` property to the new three digit, dot-delimited version number.
 3. Open the Samples project in the oldest supported version of Unreal Engine. It is essential that you don't use a newer version for this step.
 4. On the Cesium panel, click the Tokens button.
-5. In the "Specify a token" section, replace the token string with the one you created on Cesium ion above. This is the same one that you pasted into `CesiumSceneGeneration.cpp`.
-6. Click "Use as Project Default Token". Ensure that the tilesets reload successfully with the new token.
+5. In the **"Specify a token"** section, replace the token string with the one you created on Cesium ion above. This is the same one that you pasted into `CesiumSceneGeneration.cpp`.
+6. Click **"Use as Project Default Token"**. Ensure that the tilesets reload successfully with the new token.
 7. In rare cases, the updated plugin may modify existing Blueprints in the Samples project based on its `CoreRedirects`. In this case, you should open each sample level in turn to allow the redirects to be applied, and then save them.
 8. Exit Unreal Engine. Save the changes when prompted.
 9. Commit `Content/CesiumSettings/CesiumIonServers/CesiumIonSaaS.uasset`. Also commit other files that were changed via `CoreRedirects`. Do not commit other extraneous changes. You can push the changes directly to `main`.
@@ -101,10 +102,10 @@ To test the release, do the following:
    - `git push origin v2.22.0`
 3. Publish the release on GitHub.
    - Visit https://github.com/CesiumGS/cesium-unreal/releases.
-   - Find the Draft release you previously created and click its Edit button.
+   - Find the Draft release you previously created and click its **"Edit"** button.
    - Select the tag you just created and pushed.
    - Double-check that the other details look good.
-   - Click "Publish release".
+   - Click **"Publish release"**.
 4. Publish the reference documentation. A CI job automatically publishes the documentation to the web site at https://cesium.com/learn/cesium-unreal/ref-doc/ when it is merged into the [cesium.com](https://github.com/CesiumGS/cesium-unreal/tree/cesium.com) branch. So do the following:
    - `git checkout cesium.com`
    - `git pull --ff-only`
@@ -112,21 +113,21 @@ To test the release, do the following:
    - `git push`
    - `git checkout main`
 4. Publish the release on Epic's Fab marketplace.
-   - Visit https://fab.com.
-   - Sign in as `unreal@cesium.com`.
-   - Go to Publish -> Listings -> Cesium for Unreal.
-   - Click "Unreal Engine" under the "Included Formats" section in the left sidebar.
-   - Scroll to the end of the "Project Versions" section at the top of the page, and find the three most recent Unreal Engine versions.
+   - Visit https://fab.com and sign in as `unreal@cesium.com`.
+   - Go to **Publish -> Listings -> Cesium for Unreal**.
+   - Find the **"Included Formats"** section in the left sidebar and click **"Unreal Engine"**. 
+   - Scroll to the end of the **"Project Versions"** section at the top of the page, and find the three most recent Unreal Engine versions.
    - Edit each of these versions as follows:
-     - Change the "Version Title" to match the new version number.
-     - Change the "Project file link" to the URL of the "SourceOnly" package for that particular version in the GitHub Release you published above.
-     - Change the "Version notes" field with the new version number and link to the changelog for that version.
-   - Farther down the page, in the "Technical Details" section, update the version number, release date, and link to the changelog.
-   - Double-check that everything looks good (in particular, that the links to the SourceOnly packages work) and then click "Submit for Review".
-   - Select the option to publish immediately after the release is approved.
+     - Download the respective `SourceOnly` files from the GitHub release for each Unreal Engine version.
+     - Upload the source files to the corresponding version of the plugin on Fab.
+     - Change the **Version Title** to match the new semantic version number.
+     - Ensure each version lists **Windows**, **Mac**, **iOS**, **Android**, and **Linux** as supported platforms.
+   - Scroll down to the **Additional Details** section. Update the semantic version number, release date, and link to the changelog.
+   - Double-check that everything looks good, then click **"Submit for Review"**.
+   - Select **"Automatic publication"**, i.e., the option to publish immediately after the release is approved.
 5. Wait for Epic to publish the new release.
    - This usually takes somewhere between a couple of hours and a couple of days.
-   - Unfortunately, Epic no longer notifies us when this is done. To check, go to Publish -> Listings on fab.com and look for a "pending update" badge over Cesium for Unreal. Once this disappears, the release has been published.
+   - Epic will send an automated email once the listing is published to Fab. To confirm it was successful, go to **Publish -> Listings** on fab.com and look for a "pending update" badge over Cesium for Unreal. If this is not present, the release has been published.
 
 ## Final Steps
 
