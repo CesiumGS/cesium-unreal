@@ -1,9 +1,9 @@
 // Copyright 2020-2026 CesiumGS, Inc. and Contributors
 
 #include "CesiumGltfPointsComponent.h"
-#include "CesiumCompat.h"
 #include "CesiumGltfPointsSceneProxy.h"
 #include "SceneInterface.h"
+#include "SceneInterfaceWrapper.h"
 
 // Sets default values for this component's properties
 UCesiumGltfPointsComponent::UCesiumGltfPointsComponent()
