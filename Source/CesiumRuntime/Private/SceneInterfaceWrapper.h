@@ -18,6 +18,8 @@ struct FSceneInterfaceWrapper {
   FMaterialRelevance
   GetMaterialRelevance(UMeshComponent* InMeshComponent) const;
 
+  ERHIFeatureLevel::Type RHIFeatureLevelType;
+
 private:
   EShaderPlatform ShaderPlatform;
 };

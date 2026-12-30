@@ -1,11 +1,12 @@
+// Copyright 2020-2026 CesiumGS, Inc. and Contributors
+
 #include "SceneInterfaceWrapper.h"
-#include "CesiumCommon.h"
 #include "Materials/MaterialRelevance.h"
 
 FSceneInterfaceWrapper::FSceneInterfaceWrapper(
-    FSceneInterface* InSceneInterface) {
-  this->ShaderPlatform = InSceneInterface->GetShaderPlatform();
-}
+    FSceneInterface* InSceneInterface)
+    : ShaderPlatform(InSceneInterface->GetShaderPlatform()),
+      RHIFeatureLevelType(InSceneInterface->GetFeatureLevel()) {}
 
 FMaterialRelevance FSceneInterfaceWrapper::GetMaterialRelevance(
     UMeshComponent* InMeshComponent) const {
