@@ -4,7 +4,6 @@
 
 #include "CesiumCommon.h"
 #include "Components/MeshComponent.h"
-#include "LevelInstance/LevelInstanceActor.h"
 #include "RHIFeatureLevel.h"
 #include "RHIShaderPlatform.h"
 #include "SceneInterface.h"
@@ -18,8 +17,6 @@ struct FSceneInterfaceWrapper {
 
   FMaterialRelevance
   GetMaterialRelevance(UMeshComponent* InMeshComponent) const;
-
-  ERHIFeatureLevel::Type RHIFeatureLevelType;
 
 private:
   EShaderPlatform ShaderPlatform;

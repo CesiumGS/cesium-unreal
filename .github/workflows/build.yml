@@ -299,7 +299,7 @@ jobs:
       unreal-engine-zip: "s3://cesium-unreal-engine/5.9.0/UE_5.9.zip"
       unreal-program-name: "UE_5.9"
       test-package-base-name: "CesiumForUnreal-59-windows"
-  Android58:
+  Android59:
     uses: ./.github/workflows/buildAndroid.yml
     secrets: inherit
     with:
@@ -309,7 +309,7 @@ jobs:
       unreal-program-name: "UE_5.9"
       upload-package-base-name: "CesiumForUnreal-59-android"
       android-ndk-version: "r27c"
-  Linux58:
+  Linux59:
     uses: ./.github/workflows/buildLinux.yml
     secrets: inherit
     with:
