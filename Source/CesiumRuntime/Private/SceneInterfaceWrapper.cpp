@@ -5,8 +5,8 @@
 
 FSceneInterfaceWrapper::FSceneInterfaceWrapper(
     FSceneInterface* InSceneInterface)
-    : ShaderPlatform(InSceneInterface->GetShaderPlatform()),
-      RHIFeatureLevelType(InSceneInterface->GetFeatureLevel()) {}
+    : RHIFeatureLevelType(InSceneInterface->GetFeatureLevel()),
+      ShaderPlatform(InSceneInterface->GetShaderPlatform()) {}
 
 FMaterialRelevance FSceneInterfaceWrapper::GetMaterialRelevance(
     UMeshComponent* InMeshComponent) const {
