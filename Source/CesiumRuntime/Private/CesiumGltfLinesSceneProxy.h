@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "CesiumCompat.h"
 #include "PrimitiveSceneProxy.h"
+#include "SceneInterfaceWrapper.h"
 #include "StaticMeshResources.h"
 
 class UCesiumGltfLinesComponent;

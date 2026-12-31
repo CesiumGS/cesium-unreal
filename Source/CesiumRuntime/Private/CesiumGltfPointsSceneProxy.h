@@ -2,11 +2,14 @@
 
 #pragma once
 
-#include "CesiumCompat.h"
 #include "CesiumPointAttenuationVertexFactory.h"
 #include "CesiumPointCloudShading.h"
 #include "PrimitiveSceneProxy.h"
+#include "SceneInterfaceWrapper.h"
+
+THIRD_PARTY_INCLUDES_START
 #include <glm/vec3.hpp>
+THIRD_PARTY_INCLUDES_END
 
 class UCesiumGltfPointsComponent;
 

@@ -46,7 +46,7 @@ The easiest way to install Cesium for Unreal is by downloading the officially re
 You can also find all releases on the [Releases](https://github.com/CesiumGS/cesium-unreal/releases) page. This is useful if you want an older version, or if you can't or don't want to use the Unreal Engine Marketplace. In particular, if you're using Linux, the Releases page is a better option. To install any of these releases:
 
 1. If you previously installed the Cesium for Unreal plugin via the Unreal Engine Marketplace, uninstall it.
-2. Extract the release ZIP to Unreal Engine's `Engine/Plugins/Marketplace` directory. For example, on Unreal Engine 5.6 on Windows, this is typically `C:\Program Files\Epic Games\UE_5.6\Engine\Plugins\Marketplace`. You may need to create the `Marketplace` directory yourself.
+2. Extract the release ZIP to Unreal Engine's `Engine/Plugins/Marketplace` directory. For example, on Unreal Engine 5.7 on Windows, this is typically `C:\Program Files\Epic Games\UE_5.7\Engine\Plugins\Marketplace`. You may need to create the `Marketplace` directory yourself.
 3. If you've done this correctly, you'll find a `CesiumForUnreal` sub-directory inside the `Marketplace` directory, and the plugin is ready to use.
 
 You can also [use pre-release packages](Documentation/Pages/using-prerelease-packages.md).
@@ -71,6 +71,7 @@ For older versions of Unreal Engine, the last releases of the plugin that suppor
 | 5.3            | [v2.17.0](https://github.com/CesiumGS/cesium-unreal/releases/tag/v2.17.0)     |
 | 5.4            | [v2.21.1](https://github.com/CesiumGS/cesium-unreal/releases/tag/v2.21.1)     |
 | 5.5            | [v2.28.0](https://github.com/CesiumGS/cesium-unreal/releases/tag/v2.28.0)     |
+| 5.6            | [v2.33.0](https://github.com/CesiumGS/cesium-unreal/releases/tag/v2.33.0)     |
 
 ### Documentation
 

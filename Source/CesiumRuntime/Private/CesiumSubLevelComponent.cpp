@@ -3,7 +3,6 @@
 #include "CesiumSubLevelComponent.h"
 #include "Cesium3DTileset.h"
 #include "CesiumActors.h"
-#include "CesiumCompat.h"
 #include "CesiumGeoreference.h"
 #include "CesiumGeospatial/LocalHorizontalCoordinateSystem.h"
 #include "CesiumRuntime.h"
@@ -12,7 +11,10 @@
 #include "EngineUtils.h"
 #include "LevelInstance/LevelInstanceActor.h"
 #include "VecMath.h"
+
+THIRD_PARTY_INCLUDES_START
 #include <glm/gtc/matrix_inverse.hpp>
+THIRD_PARTY_INCLUDES_END
 
 #if WITH_EDITOR
 #include "EditorViewportClient.h"
@@ -499,8 +501,7 @@ void UCesiumSubLevelComponent::OnRegister() {
     // (Partitioned), will dump the actors in the sub-level into the main
     // level, which will prevent us from being to turn the sub-level on and
     // off at runtime.
-    ALevelInstance_SetDesiredRuntimeBehavior(
-        pOwner,
+    pOwner->SetDesiredRuntimeBehavior(
         ELevelInstanceRuntimeBehavior::LevelStreaming);
 
     UE_LOG(

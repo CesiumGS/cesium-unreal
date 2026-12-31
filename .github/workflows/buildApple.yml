@@ -32,42 +32,43 @@ jobs:
           # - We set the source code control Provider to None so UBT includes all files in the unity build.
           printf '<?xml version="1.0" encoding="utf-8" ?>\n<Configuration xmlns="https://www.unrealengine.com/BuildConfiguration">\n    <BuildConfiguration>\n      <MaxParallelActions>2</MaxParallelActions>\n    </BuildConfiguration>\n    <SourceFileWorkingSet><Provider>None</Provider></SourceFileWorkingSet>\n</Configuration>\n' > ~/Documents/Unreal\ Engine/UnrealBuildTool/BuildConfiguration.xml
       - name: Make some more disk space
+        env:
+          XCODE_VERSION: ${{ inputs.xcode-version }}
         run: |
           df -h
-          ls /Applications
+          ls -la /Applications
           brew uninstall google-chrome
           sudo rm -rf /Users/runner/Library/Android
-          sudo rm -rf /Applications/Xcode_14.3.app
-          sudo rm -rf /Applications/Xcode_14.3.1.app
-          sudo rm -rf /Applications/Xcode_15.0.1.app
-          sudo rm -rf /Applications/Xcode_15.0.app
-          sudo rm -rf /Applications/Xcode_15.1.0.app
-          sudo rm -rf /Applications/Xcode_15.1.app
-          sudo rm -rf /Applications/Xcode_15.2.0.app
-          sudo rm -rf /Applications/Xcode_15.2.app
-          sudo rm -rf /Applications/Xcode_15.3.0.app
-          sudo rm -rf /Applications/Xcode_15.3.app
-          if [ "${{ inputs.xcode-version }}" != "15.4" ]; then
-            sudo rm -rf /Applications/Xcode_15.4.0.app
-            sudo rm -rf /Applications/Xcode_15.4.app
+
+          # Find the requested Xcode. Runner images name it either Xcode_X.Y.app
+          # or Xcode_X.Y.0.app, and some of these entries are symlinks.
+          KEEP_PATH=""
+          for candidate in "/Applications/Xcode_${XCODE_VERSION}.app" "/Applications/Xcode_${XCODE_VERSION}.0.app"; do
+            if [ -e "$candidate" ]; then
+              KEEP_PATH="$(cd -P "$candidate" && pwd)"
+              break
+            fi
+          done
+          if [ -z "$KEEP_PATH" ]; then
+            echo "::error::Xcode ${XCODE_VERSION} is not installed on this runner."
+            exit 1
           fi
-          sudo rm -rf /Applications/Xcode_16.0.0.app
-          sudo rm -rf /Applications/Xcode_16.0.app
-          if [ "${{ inputs.xcode-version }}" != "16.1" ]; then
-            sudo rm -rf /Applications/Xcode_16.1.0.app
-            sudo rm -rf /Applications/Xcode_16.1.app
-          fi
-          sudo rm -rf /Applications/Xcode_16.1_beta.app
-          sudo rm -rf /Applications/Xcode_16_beta_6.app
-          sudo rm -rf /Applications/Xcode_26.0.1.app
-          sudo rm -rf /Applications/Xcode_26.0.app
-          sudo rm -rf /Applications/Xcode_26.1.1.app
-          sudo rm -rf /Applications/Xcode_26.1.app
-          sudo rm -rf /Applications/Xcode_26.2.0.app
-          sudo rm -rf /Applications/Xcode_26.2.app
-          sudo rm -rf /Applications/Xcode_26.3.0.app
-          sudo rm -rf /Applications/Xcode_26.3.app
-          ls /Applications
+          echo "Keeping Xcode ${XCODE_VERSION} at ${KEEP_PATH}"
+
+          # Remove every other Xcode, but keep any symlink that resolves to the
+          # requested one.
+          for app in /Applications/Xcode*.app; do
+            [ -e "$app" ] || [ -L "$app" ] || continue
+            resolved="$(cd -P "$app" 2>/dev/null && pwd || true)"
+            if [ "$resolved" = "$KEEP_PATH" ]; then
+              echo "Keeping $app"
+            else
+              echo "Removing $app"
+              sudo rm -rf "$app"
+            fi
+          done
+
+          ls -la /Applications
           df -h
       - name: Set XCode version
         uses: maxim-lobanov/setup-xcode@v1

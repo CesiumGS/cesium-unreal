@@ -1,5 +1,15 @@
 # Change Log {#changes}
 
+### ? - ?
+
+##### Breaking Changes :mega:
+
+- Removed support for Unreal Engine 5.6. Unreal Engine 5.7 or later is now required.
+
+##### Additions :tada:
+
+- Added support for Unreal Engine 5.9.
+
 ### v2.33.0 - 2027-01-04
 
 ##### Additions :tada:
