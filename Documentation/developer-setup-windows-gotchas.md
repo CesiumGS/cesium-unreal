@@ -13,16 +13,16 @@ Some important facts to understand before continuing:
 
 The Cesium for Unreal plugin code includes and links with a great deal of Unreal Engine code. It is built by the Unreal Build Tool, even when you compile from within Visual Studio.
 
-The MSVC compiler version that Epic used to build a release version of Unreal Engine can be found in that version's release notes. For example, the [release notes for Unreal Engine 5.6](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-6-release-notes?application_version=5.6) include this information:
+The MSVC compiler version that Epic used to build a release version of Unreal Engine can be found in that version's release notes. For example, the [release notes for Unreal Engine 5.7](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-7-release-notes?application_version=5.7) include this information:
 
 > * IDE Version the Build farm compiles against
->   * Visual Studio 2022 17.8 14.38.33130 toolchain and Windows 10 SDK (10.0.22621.0)
+>   * Visual Studio 2022 17.14 14.44.35207 toolchain and Windows 10 SDK (10.0.22621.0)
 
-For maximum compatibility, released versions of Cesium for Unreal should be built with _exactly_ this version, v14.38.33130, and this is what we do on CI.
+For maximum compatibility, released versions of Cesium for Unreal should be built with _exactly_ this version, v14.44.35207, and this is what we do on CI.
 
 However, when compiling for your own development purposes, you can use this version or any compatible newer one. In general, newer compilers work just fine, but not always. Older Unreal Engine versions are not tested against MSVC toolchain versions that came out after they're released (for obvious reasons), so sometimes, these new versions can't compile the older Unreal Engine code.
 
-In addition, Unreal Engine versions sometimes specify a _preferred_ MSVC version that the Unreal Build Tool will automatically use if it's installed. This is found in `PreferredVisualCppVersions` in `Engine/Config/Windows/Windows_SDK.json` in the UE installation. For UE 5.6 it is 14.38; for 5.7 and 5.8 it is 14.44.
+In addition, Unreal Engine versions sometimes specify a _preferred_ MSVC version that the Unreal Build Tool will automatically use if it's installed. This is found in `PreferredVisualCppVersions` in `Engine/Config/Windows/Windows_SDK.json` in the UE installation. For UE 5.7 and later, it is 14.44.
 
 It's important to be aware of which MSVC version the Unreal Build Tool is using on your system so that you can make sure cesium-native and vcpkg dependencies (see below) use that same version _or older_.
 
@@ -32,7 +32,7 @@ If you need to, you can explicitly tell the Unreal Build Tool to use a specific 
 <?xml version="1.0" encoding="utf-8" ?>
 <Configuration xmlns="https://www.unrealengine.com/BuildConfiguration">
 	<WindowsPlatform>
-		<CompilerVersion>14.38.33130</CompilerVersion>
+		<CompilerVersion>14.44.35207</CompilerVersion>
 	</WindowsPlatform>
 </Configuration>
 ```
@@ -42,7 +42,7 @@ If you need to, you can explicitly tell the Unreal Build Tool to use a specific 
 
 With that, all builds invoked by Unreal Build Tool should use the chosen compiler version. You should see a message near the start of the build log confirming this:
 
-> Using Visual Studio 2022 14.38.33144 toolchain (C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Tools\MSVC\14.38.33130) and Windows 10.0.22621.0 SDK (C:\Program Files (x86)\Windows Kits\10).
+> Using Visual Studio 2022 14.44.35207 toolchain (C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Tools\MSVC\14.44.35207) and Windows 10.0.22621.0 SDK (C:\Program Files (x86)\Windows Kits\10).
 
 To see what complete version numbers you have installed, look in `C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Tools\MSVC` or similar on your system.
 
@@ -50,26 +50,26 @@ To see what complete version numbers you have installed, look in `C:\Program Fil
 
 vcpkg has hard-coded logic to choose the very latest version of the compiler that you have installed. It completely ignores all the usual ways that different compiler versions can be selected, such as setting the defaults file (`"C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.props"`), setting environment variables or running the `vcvarsall` script.
 
-As explained above, if you're building for Unreal Engine 5.6, Unreal Build Tool will choose v14.38 of the compiler if it's installed, and 5.7 and 5.8 will use v14.44. This will lead to linker errors if you have a newer version installed, because vcpkg chooses the latest compiler version, and you'll be linking with an older compiler than was used to compile.
+As explained above, if you're building for Unreal Engine 5.7 or later, Unreal Build Tool will choose v14.44 of the compiler if it's installed. This will lead to linker errors if you have a newer version installed, because vcpkg chooses the latest compiler version, and you'll be linking with an older compiler than was used to compile.
 
 The easiest way to select a compiler for vcpkg to use is to set the `VCPKG_PLATFORM_TOOLSET_VERSION` environment variable. Despite the name, this is not built-in vcpkg functionality, but is instead something that our `x64-windows-unreal.cmake` triplet file looks for explicitly. To set it, run the following in a PowerShell window:
 
 ```powershell
-$env:VCPKG_PLATFORM_TOOLSET_VERSION = "14.38"
+$env:VCPKG_PLATFORM_TOOLSET_VERSION = "14.44"
 ```
 
 Or in a CMD prompt, run:
 
 ```bat
-set VCPKG_PLATFORM_TOOLSET_VERSION=14.38
+set VCPKG_PLATFORM_TOOLSET_VERSION=14.44
 ```
 
 This environment variable must be set before running CMake to configure the `cesium-native` project.
 
-Alternatively, you can explicitly specify the toolset version in the vcpkg triplet file. To build with 14.38, edit the `extern/vcpkg-overlays/triplets/x64-windows-unreal.cmake` file in the `cesium-unreal` repo and add this line to the end of it:
+Alternatively, you can explicitly specify the toolset version in the vcpkg triplet file. To build with 14.44, edit the `extern/vcpkg-overlays/triplets/x64-windows-unreal.cmake` file in the `cesium-unreal` repo and add this line to the end of it:
 
 ```
-set(VCPKG_PLATFORM_TOOLSET_VERSION "14.38")
+set(VCPKG_PLATFORM_TOOLSET_VERSION "14.44")
 ```
 
 > [!warning]
@@ -82,12 +82,12 @@ vcpkg won't always automatically rebuild everything it needs to rebuild after ma
 
 ## cesium-native
 
-cesium-native chooses compilers in the normal CMake way. That means that, by default, it will use the compiler version that you installed most recently (which is _not_ necessarily the latest). So if you installed 14.38 following the instructions above, the cesium-native build should automatically start using it. You may need to delete your `build` directory.
+cesium-native chooses compilers in the normal CMake way. That means that, by default, it will use the compiler version that you installed most recently (which is _not_ necessarily the latest). So if you installed 14.44 following the instructions above, the cesium-native build should automatically start using it. You may need to delete your `build` directory.
 
 To specify a particular compiler, you can use `vcvarsall.bat`:
 
 ```
-"C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvarsall.bat" x64 -vcvars_ver=14.38
+"C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvarsall.bat" x64 -vcvars_ver=14.44
 ```
 
 Note that you must do this from a CMD prompt, _not_ from PowerShell. But you can run PowerShell afterward by invoking `pwsh` or `powershell`.
@@ -95,12 +95,12 @@ Note that you must do this from a CMD prompt, _not_ from PowerShell. But you can
 You can also specify the compiler version on the CMake command-line:
 
 ```
-cmake -B build -S . -T "version=14.38"
+cmake -B build -S . -T "version=14.44"
 ```
 
-A common scenario is that you've followed the instructions in this document and installed v14.38, and your Cesium for Unreal build is working fine. Then, you try to compile some _other_ CMake-based project that should be using the newer compiler, and it doesn't work anymore. The other project's build is unexpectedly using the v14.38 compiler. It makes sense that 14.38 would be the default, because that's the one you installed most recently. But even following either one or both of the suggestions above doesn't help. CMake continues to insist on using 14.38. What's the deal?
+A common scenario is that you've followed the instructions in this document and installed v14.44, and your Cesium for Unreal build is working fine. Then, you try to compile some _other_ CMake-based project that should be using the newer compiler, and it doesn't work anymore. The other project's build is unexpectedly using the v14.44 compiler. It makes sense that 14.44 would be the default, because that's the one you installed most recently. But even following either one or both of the suggestions above doesn't help. CMake continues to insist on using 14.44. What's the deal?
 
-The solution here is to explicitly install the version of the build tools that you're trying to use. In "Add / Remove Programs" -> Modify "Visual Studio Professional 2022" -> "Individual Components" tabs, you'll probably see that the box next to the "MSVC v143 - VS2022 C++ x64/x86 build tools (Latest)" is ticked. But the specific version that actually is the latest (14.44 as of this writing) is _not_ ticked. If you install that one, you will now be able to explicitly select it in CMake builds using either of the techniques above. It is very frustrating that this kind of thing is required.
+The solution here is to explicitly install the version of the build tools that you're trying to use. In "Add / Remove Programs" -> Modify "Visual Studio Professional 2022" -> "Individual Components" tabs, you'll probably see that the box next to the "MSVC v143 - VS2022 C++ x64/x86 build tools (Latest)" is ticked. But the specific version that actually is the latest is _not_ ticked. If you install that one, you will now be able to explicitly select it in CMake builds using either of the techniques above. It is very frustrating that this kind of thing is required.
 
 ## Visual Studio Code
 
